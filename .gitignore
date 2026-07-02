@@ -3,6 +3,9 @@
 # dependencies
 node_modules/
 
+# local JDK (not part of the app; was bloating EAS uploads)
+jdk-26.0.1/
+
 # Expo
 .expo/
 dist/

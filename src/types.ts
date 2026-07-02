@@ -1,9 +1,18 @@
-export type InvoiceStatus = 'draft' | 'paid' | 'pending';
+export type InvoiceStatus = 'draft' | 'paid' | 'unpaid';
+
+export type Profile = {
+  id: number;
+  name: string;
+  email: string;
+  phone: string;
+};
 
 export type Business = {
   id: number;
+  profileId: number;
   name: string;
   gstin: string;
+  gstEnabled: boolean;
   address: string;
   mobile: string;
   tagline: string;
@@ -15,6 +24,7 @@ export type Business = {
   ifsc: string;
   terms: string;
   jurisdiction: string;
+  invoicePrefix: string;
 };
 
 export type Customer = {
@@ -53,16 +63,20 @@ export type Invoice = {
   invoiceNo: string;
   invoiceDate: string;
   customerId: number;
+  gstEnabled: boolean;
   transport: string;
   fromLocation: string;
   toLocation: string;
   subTotal: number;
+  discount: number;
   cgst: number;
   sgst: number;
   igst: number;
   grandTotal: number;
+  paidAmount: number;
   amountInWords: string;
   status: InvoiceStatus;
   templateId: string;
+  dueDate: string;
   notes: string;
 };

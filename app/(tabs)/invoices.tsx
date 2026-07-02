@@ -1,121 +1,121 @@
-import { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { getBusiness, listCustomers, listProducts } from '@/src/db/index';
-import { computeGstTotals } from '@/src/utils/gst';
-import { numberToIndianWords } from '@/src/utils/numberToWords';
-import { buildClassicInvoiceHtml } from '@/src/templates/classic';
-import { createPdf, sendEmail, shareOnWhatsApp, sharePdf } from '@/src/services/pdf';
+import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Card, StatusBadge } from '@/components/ui';
+import { colors, font, radius, spacing, StatusKey } from '@/constants/theme';
+import { InvoiceRow, listInvoices } from '@/src/db/index';
+
+const money = (n: number) => `₹${(n ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const normalize = (s: string): StatusKey => (s === 'paid' ? 'paid' : s === 'draft' ? 'draft' : 'unpaid');
+
+const FILTERS = [
+  { key: 'all', label: 'All' },
+  { key: 'unpaid', label: 'Unpaid' },
+  { key: 'paid', label: 'Paid' },
+  { key: 'draft', label: 'Draft' },
+];
 
 export default function InvoicesScreen() {
-  const [customerIndex, setCustomerIndex] = useState(0);
-  const [qtyText, setQtyText] = useState('10');
-  const [phone, setPhone] = useState('');
-  const [refresh, setRefresh] = useState(0);
-  const customers = listCustomers();
-  const products = listProducts();
-  const business = getBusiness();
+  const router = useRouter();
+  const [filter, setFilter] = useState('all');
+  const [rows, setRows] = useState<InvoiceRow[]>([]);
 
-  const build = () => {
-    if (!business || customers.length === 0 || products.length === 0) {
-      Alert.alert('Add at least one customer and one product first.');
-      return null;
-    }
-    const customer = customers[Math.min(customerIndex, customers.length - 1)];
-    const product = products[0];
-    const qty = Number(qtyText || 0);
-    const amount = qty * product.rate;
-    const sameState = business.state_code === customer.state_code;
-    const totals = computeGstTotals(amount, product.tax_percent, sameState);
-    const grandTotal = +(amount + totals.tax).toFixed(2);
-    const data = {
-      business: {
-        name: business.name,
-        gstin: business.gstin,
-        address: business.address,
-        mobile: business.mobile,
-        tagline: business.tagline,
-        bankName: business.bank_name,
-        bankAccount: business.bank_account,
-        ifsc: business.ifsc,
-        terms: business.terms,
-        jurisdiction: business.jurisdiction,
-      },
-      customer: {
-        name: customer.name,
-        address: customer.address,
-        gstin: customer.gstin || '-',
-        state: customer.state,
-        stateCode: customer.state_code,
-      },
-      invoice: {
-        invoiceNo: `INV-${Date.now().toString().slice(-6)}`,
-        invoiceDate: new Date().toLocaleDateString('en-IN'),
-        transport: 'Road',
-        fromLocation: 'Bilaspur',
-        toLocation: customer.state,
-        subTotal: amount,
-        cgst: totals.cgst,
-        sgst: totals.sgst,
-        igst: totals.igst,
-        grandTotal,
-        amountInWords: numberToIndianWords(grandTotal),
-      },
-      items: [{ sNo: 1, particulars: product.name, hsnCode: product.hsn_code, qty, unit: product.unit, rate: product.rate, amount }],
-    };
-    return data;
-  };
-
-  const onShare = async (mode: 'pdf' | 'wa' | 'email') => {
-    const data = build();
-    if (!data) return;
-    const html = buildClassicInvoiceHtml(data);
-    const uri = await createPdf(html);
-    if (mode === 'pdf') {
-      await sharePdf(uri);
-    } else if (mode === 'wa') {
-      await shareOnWhatsApp(phone || customers[0]?.phone || '', `Invoice ${data.invoice.invoiceNo}`, uri);
-    } else {
-      await sendEmail(customers[0]?.email || '', `Invoice ${data.invoice.invoiceNo}`, 'Please find attached invoice.', uri);
-    }
-    setRefresh((v) => v + 1);
-  };
+  const load = useCallback(() => setRows(listInvoices(filter)), [filter]);
+  useFocusEffect(useCallback(() => load(), [load]));
 
   return (
-    <ScrollView key={refresh} contentContainerStyle={styles.container}>
-      <Text style={styles.heading}>Quick Invoice Generator</Text>
-      <Text style={styles.text}>Customer: {customers[customerIndex]?.name || 'No customer'}</Text>
-      <TextInput
-        value={String(customerIndex)}
-        onChangeText={(v) => setCustomerIndex(Number(v || 0))}
-        keyboardType="numeric"
-        placeholder="Customer index (0,1,2...)"
-        style={styles.input}
-      />
-      <Text style={styles.text}>Product: {products[0]?.name || 'No product'}</Text>
-      <TextInput value={qtyText} onChangeText={setQtyText} keyboardType="numeric" placeholder="Quantity" style={styles.input} />
-      <TextInput value={phone} onChangeText={setPhone} placeholder="WhatsApp phone (optional)" style={styles.input} />
-      <View style={styles.row}>
-        <TouchableOpacity style={styles.button} onPress={() => void onShare('pdf')}>
-          <Text style={styles.buttonText}>Share PDF</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.button} onPress={() => void onShare('wa')}>
-          <Text style={styles.buttonText}>WhatsApp</Text>
+    <SafeAreaView style={styles.safe} edges={['top']}>
+      <View style={styles.header}>
+        <Text style={styles.title}>Invoices</Text>
+        <TouchableOpacity style={styles.newBtn} onPress={() => router.push('/invoice/new' as never)}>
+          <Ionicons name="add" size={20} color={colors.white} />
+          <Text style={styles.newBtnText}>New</Text>
         </TouchableOpacity>
       </View>
-      <TouchableOpacity style={styles.button} onPress={() => void onShare('email')}>
-        <Text style={styles.buttonText}>Email Invoice</Text>
-      </TouchableOpacity>
-      <Text style={styles.text}>Create customers and products first, then share elegant classic invoices.</Text>
-    </ScrollView>
+
+      <View style={styles.tabsWrap}>
+        {FILTERS.map((f) => {
+          const active = filter === f.key;
+          return (
+            <TouchableOpacity
+              key={f.key}
+              style={[styles.tab, active && styles.tabActive]}
+              onPress={() => setFilter(f.key)}>
+              <Text style={[styles.tabText, active && styles.tabTextActive]}>{f.label}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
+      <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
+        {rows.length === 0 ? (
+          <Card style={{ alignItems: 'center', paddingVertical: spacing.xxl }}>
+            <Ionicons name="receipt-outline" size={36} color={colors.muted} />
+            <Text style={styles.emptyTitle}>No invoices here</Text>
+            <Text style={styles.emptySub}>Create an invoice to see it in this list.</Text>
+          </Card>
+        ) : (
+          rows.map((inv) => (
+            <TouchableOpacity key={inv.id} activeOpacity={0.7} onPress={() => router.push(`/invoice/${inv.id}` as never)}>
+              <Card style={styles.card}>
+                <View style={styles.cardLeft}>
+                  <View style={styles.iconBox}>
+                    <Ionicons name="document-text" size={20} color={colors.brandDark} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.name} numberOfLines={1}>{inv.customer_name}</Text>
+                    <Text style={styles.meta}>{inv.invoice_no} · {inv.invoice_date}</Text>
+                  </View>
+                </View>
+                <View style={styles.cardRight}>
+                  <Text style={styles.amount}>{money(inv.grand_total)}</Text>
+                  <StatusBadge status={normalize(inv.status)} />
+                </View>
+              </Card>
+            </TouchableOpacity>
+          ))
+        )}
+        <View style={{ height: 20 }} />
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16, gap: 10, backgroundColor: '#f7f4ee' },
-  heading: { fontSize: 20, fontFamily: 'serif', fontWeight: '700', color: '#2f241c' },
-  text: { color: '#4f3f34' },
-  input: { backgroundColor: '#fff', borderColor: '#d9c8b3', borderWidth: 1, borderRadius: 10, padding: 10 },
-  row: { flexDirection: 'row', gap: 10 },
-  button: { flex: 1, backgroundColor: '#3d2f24', borderRadius: 10, padding: 12, alignItems: 'center' },
-  buttonText: { color: '#fff', fontWeight: '700' },
+  safe: { flex: 1, backgroundColor: colors.bg },
+  header: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md,
+  },
+  title: { fontSize: font.h1, fontWeight: '800', color: colors.ink },
+  newBtn: {
+    flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.brand,
+    paddingHorizontal: spacing.md, paddingVertical: 8, borderRadius: radius.pill,
+  },
+  newBtnText: { color: colors.white, fontWeight: '700', fontSize: font.small },
+  tabsWrap: {
+    flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.md,
+  },
+  tab: {
+    flex: 1, paddingVertical: 9, borderRadius: radius.pill, backgroundColor: colors.surface,
+    alignItems: 'center', borderWidth: 1, borderColor: colors.border,
+  },
+  tabActive: { backgroundColor: colors.ink, borderColor: colors.ink },
+  tabText: { fontSize: font.small, fontWeight: '600', color: colors.inkSoft },
+  tabTextActive: { color: colors.white },
+  list: { paddingHorizontal: spacing.lg, gap: spacing.md },
+  card: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: spacing.md },
+  cardLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, flex: 1 },
+  iconBox: {
+    width: 42, height: 42, borderRadius: radius.md, backgroundColor: colors.brandSoft,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  name: { fontSize: font.body, fontWeight: '700', color: colors.ink },
+  meta: { fontSize: font.tiny, color: colors.muted, marginTop: 2 },
+  cardRight: { alignItems: 'flex-end', gap: 4 },
+  amount: { fontSize: font.body, fontWeight: '800', color: colors.ink },
+  emptyTitle: { fontSize: font.body, fontWeight: '700', color: colors.inkSoft, marginTop: spacing.sm },
+  emptySub: { fontSize: font.small, color: colors.muted, textAlign: 'center', marginTop: 2 },
 });
