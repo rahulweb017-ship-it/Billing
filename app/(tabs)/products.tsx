@@ -15,7 +15,7 @@ export default function ProductsScreen() {
   const [gstEnabled, setGstEnabled] = useState(true);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [showForm, setShowForm] = useState(false);
-  const [refresh, setRefresh] = useState(0);
+  const [, setRefresh] = useState(0);
   const products = listProducts();
 
   const set = (key: keyof typeof form) => (v: string) => setForm((f) => ({ ...f, [key]: v }));

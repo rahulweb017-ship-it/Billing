@@ -6,6 +6,7 @@ import 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { migrate } from '@/src/db/index';
 import { useAppStore } from '@/src/store/app';
+import { trackAppOpen } from '@/src/telemetry';
 
 import { useColorScheme } from '@/components/useColorScheme';
 
@@ -36,6 +37,7 @@ export default function RootLayout() {
     if (loaded) {
       migrate();
       useAppStore.getState().hydrate();
+      trackAppOpen();
       SplashScreen.hideAsync();
     }
   }, [loaded]);

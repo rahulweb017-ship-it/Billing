@@ -19,6 +19,7 @@ import { createPdf, sendEmail, shareOnWhatsApp, sharePdf } from '@/src/services/
 import { buildClassicInvoiceHtml } from '@/src/templates/classic';
 import { computeGstTotals } from '@/src/utils/gst';
 import { numberToIndianWords } from '@/src/utils/numberToWords';
+import { trackInvoiceCreated } from '@/src/telemetry';
 
 const money = (n: number) => `₹${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -201,6 +202,7 @@ export default function NewInvoiceScreen() {
     const built = buildData();
     if (!built) return;
     persist(persistStatus('draft'), built);
+    if (!editingId) trackInvoiceCreated(grandTotal);
     Alert.alert('Saved', editingId ? 'Invoice updated.' : 'Invoice saved as draft.');
     router.back();
   };
@@ -209,6 +211,7 @@ export default function NewInvoiceScreen() {
     const built = buildData();
     if (!built) return;
     persist(persistStatus('unpaid'), built);
+    if (!editingId) trackInvoiceCreated(grandTotal);
     const html = buildClassicInvoiceHtml(built.data);
     const uri = await createPdf(html);
     if (mode === 'pdf') await sharePdf(uri);

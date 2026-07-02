@@ -5,7 +5,7 @@ import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Card, Field, Select } from '@/components/ui';
 import { INDIAN_STATES, stateByCode } from '@/constants/states';
-import { colors, font, radius, spacing } from '@/constants/theme';
+import { colors, font, spacing } from '@/constants/theme';
 import { getBusinessById, setActiveBusiness, upsertBusiness } from '@/src/db/index';
 import { useAppStore } from '@/src/store/app';
 import { isValidGstin } from '@/src/utils/validate';

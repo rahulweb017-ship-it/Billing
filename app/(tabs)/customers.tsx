@@ -17,7 +17,7 @@ export default function CustomersScreen() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [gstinErr, setGstinErr] = useState<string | undefined>();
-  const [refresh, setRefresh] = useState(0);
+  const [, setRefresh] = useState(0);
   const customers = listCustomers();
 
   const set = (key: keyof typeof form) => (v: string) => setForm((f) => ({ ...f, [key]: v }));

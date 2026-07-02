@@ -35,7 +35,7 @@ const TERMS: { heading: string; body: string }[] = [
 const PRIVACY: { heading: string; body: string }[] = [
   {
     heading: '1. What we store',
-    body: 'Your profile (name, email, phone), business details, customers, products and invoices are stored locally on your device. We do not upload this data to our servers.',
+    body: 'Your profile (name, email, phone), business details, customers, products and invoices are stored locally on your device. This content data is not uploaded to our servers.',
   },
   {
     heading: '2. How it is used',
@@ -47,14 +47,18 @@ const PRIVACY: { heading: string; body: string }[] = [
   },
   {
     heading: '4. Optional cloud features',
-    body: 'If you later enable optional features such as cloud login or backup, the relevant data will be transmitted to the provider you connect (e.g. your authentication provider or Google Drive). Those services have their own privacy policies.',
+    body: 'The app may send anonymous usage metrics (for example app opens, invoice count events, app version, and platform) to help monitor reliability and usage. These metrics do not include customer names, invoice line items, addresses, phone numbers, email addresses, or invoice PDFs.',
   },
   {
-    heading: '5. Deleting your data',
+    heading: '5. Optional cloud features',
+    body: 'If you later enable optional features such as cloud login or backup, the relevant data will be transmitted to the provider you connect. Those services have their own privacy policies.',
+  },
+  {
+    heading: '6. Deleting your data',
     body: 'You can delete businesses, customers, products and invoices in the App. Uninstalling the App removes local data from your device.',
   },
   {
-    heading: '6. Contact',
+    heading: '7. Contact',
     body: 'For any privacy questions, contact the business that provided you this App.',
   },
 ];

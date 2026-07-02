@@ -7,6 +7,7 @@ import { Button, Card, Field } from '@/components/ui';
 import { colors, font, radius, spacing } from '@/constants/theme';
 import { deleteBusiness, deleteProfile, getSettings, setIsPro, upsertProfile } from '@/src/db/index';
 import { useAppStore } from '@/src/store/app';
+import { trackProUpgraded } from '@/src/telemetry';
 import { isValidEmail } from '@/src/utils/validate';
 
 export default function SettingsScreen() {
@@ -27,6 +28,7 @@ export default function SettingsScreen() {
   useFocusEffect(useCallback(() => refresh(), [refresh]));
 
   const onTogglePro = (value: boolean) => {
+    if (value && !isPro) trackProUpgraded();
     setPro(value);
     setIsPro(value);
   };
